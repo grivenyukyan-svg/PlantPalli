@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PlantPal</title>
+<style>
+:root{--green:#397d50;--dark:#245b3a;--mint:#e5f4df;--cream:#fff9e9;--yellow:#ffd86b;--ink:#294333}
+*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font-family:Arial,sans-serif}
+header{padding:22px 20px 18px;background:var(--mint);border-radius:0 0 28px 28px}
+.brand{font-size:27px;font-weight:900;color:var(--dark)}.sub{margin-top:5px;color:#57735d}
+main{max-width:650px;margin:auto;padding:18px 16px 90px}
+h2{font-size:20px;margin:20px 0 12px}.hero{background:white;border-radius:22px;padding:18px;display:flex;align-items:center;gap:12px;box-shadow:0 4px 14px #315b2512}
+.plantface{font-size:55px}.hero p{margin:5px 0;color:#66806b}
+.card{background:white;border-radius:20px;padding:16px;margin:12px 0;box-shadow:0 4px 14px #315b2510}
+input,select{width:100%;padding:12px;border:2px solid #dcebd6;border-radius:13px;font-size:16px;margin:6px 0 10px;background:#fff}
+button{border:0;border-radius:14px;padding:12px 16px;background:var(--green);color:white;font-weight:700;font-size:15px;cursor:pointer}
+button.secondary{background:#e9f3e5;color:var(--dark)}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.plant{display:flex;align-items:center;gap:12px}.emoji{font-size:36px}.muted{color:#718675;font-size:13px}
+.score{font-size:34px;font-weight:900;color:var(--green)}.stars{color:#e6ad24;font-size:23px}
+nav{position:fixed;bottom:0;left:0;right:0;background:white;display:flex;justify-content:space-around;padding:10px 4px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px #244b2415}
+nav button{background:transparent;color:#52715a;padding:8px;font-size:13px}nav button.active{background:var(--mint);color:var(--dark)}
+.page{display:none}.page.active{display:block}.empty{text-align:center;padding:20px;color:#6c826e}
+</style></head>
+<body>
+<header><div class="brand">🌱 PlantPal</div><div class="sub">A little care makes plants happy!</div></header>
+<main>
+<section id="home" class="page active">
+ <div class="hero"><div class="plantface">🪴</div><div><b>Hi, plant friend!</b><p>Let's help your green friends grow.</p></div></div>
+ <h2>My plants</h2><div id="homePlants"></div>
+ <div class="card"><b>🌤 Today's little tip</b><p class="muted">Check the soil before watering. Every plant is different!</p></div>
+</section>
+<section id="plants" class="page">
+ <h2>🌿 Add a plant</h2><div class="card">
+ <label>Plant name</label><input id="plantName" placeholder="e.g. Sunny the fern">
+ <label>Choose a plant</label><select id="plantEmoji"><option>🌿</option><option>🌵</option><option>🌻</option><option>🌷</option><option>🪴</option><option>🌸</option></select>
+ <label>Water every</label><select id="days"><option value="1">Every day</option><option value="2">Every 2 days</option><option value="3" selected>Every 3 days</option><option value="7">Every week</option><option value="14">Every 2 weeks</option></select>
+ <label>Reminder time</label><input id="time" type="time" value="09:00">
+ <button onclick="addPlant()">＋ Add my plant</button>
+ </div><h2>My green friends</h2><div id="plantList"></div>
+</section>
+<section id="score" class="page">
+ <div class="card" style="text-align:center"><div class="plantface">🌼</div><h2>Happy Plant Score</h2><div class="score" id="scoreNum">0</div><div class="stars" id="stars">☆☆☆☆☆</div><p class="muted">Care for your plants and earn happy points!</p></div>
+ <div class="card"><b>🏅 First steps</b><p class="muted">Add your first plant to begin your PlantPal journey.</p></div>
+</section>
+</main>
+<nav><button class="active" onclick="showPage('home',this)">🏡 Home</button><button onclick="showPage('plants',this)">🌱 My Plants</button><button onclick="showPage('score',this)">⭐ My Score</button></nav>
+<script>
+let plants=JSON.parse(localStorage.getItem('plantpal_plants')||'[]');
+function save(){localStorage.setItem('plantpal_plants',JSON.stringify(plants));render()}
+function showPage(id,btn){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));btn.classList.add('active');render()}
+function addPlant(){let name=document.getElementById('plantName').value.trim();if(!name){alert('Please enter a plant name!');return}
+let days=+document.getElementById('days').value,time=document.getElementById('time').value||'09:00',emoji=document.getElementById('plantEmoji').value;
+plants.push({id:Date.now(),name,days,time,emoji});if(window.PlantPal){let [h,m]=time.split(':').map(Number);PlantPal.scheduleReminder(name,h,m,days)}
+document.getElementById('plantName').value='';save();showPage('plants',document.querySelectorAll('nav button')[1])}
+function removePlant(id){plants=plants.filter(p=>p.id!==id);save()}
+function plantCard(p){return `<div class="card plant"><div class="emoji">${p.emoji}</div><div style="flex:1"><b>${escapeHtml(p.name)}</b><div class="muted">Water every ${p.days} day(s) · ${p.time}</div></div><button class="secondary" onclick="removePlant(${p.id})">Remove</button></div>`}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){document.getElementById('plantList').innerHTML=plants.length?plants.map(plantCard).join(''):'<div class="empty">Your plant family will appear here 🌱</div>';document.getElementById('homePlants').innerHTML=plants.length?plants.slice(0,3).map(plantCard).join(''):'<div class="empty">No plants yet. Add your first one!</div>';let s=Math.min(100,plants.length*20);document.getElementById('scoreNum').textContent=s;document.getElementById('stars').textContent='★'.repeat(Math.min(5,Math.ceil(s/20)))+'☆'.repeat(5-Math.min(5,Math.ceil(s/20)))}
+render();
+</script></body></html>
